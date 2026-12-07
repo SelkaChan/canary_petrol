@@ -1,0 +1,165 @@
+---
+import '../styles/global.css';
+import { getPrices } from '../lib/carburantes';
+import {
+	FUELS,
+	bannerCopy,
+	emptyMessage,
+	formatPrice,
+	formatSchedule,
+	mapLink,
+	sortStations,
+	summaryText,
+	topPriced,
+} from '../lib/precios';
+import { ZONES, municipalitiesByLabel, municipalityLabel } from '../lib/tenerife';
+
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const fuel = 'g98';
+const place = 'Tenerife';
+const snapshot = await getPrices();
+const stations = sortStations(snapshot.stations, fuel);
+const bestId = topPriced(stations, fuel)?.id ?? null;
+const banner = bannerCopy(stations, fuel, place);
+const summary = summaryText(stations.length, snapshot.updatedAt);
+const municipios = municipalitiesByLabel();
+const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
+---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+		<link rel="icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<meta
+			name="description"
+			content="Precios de gasolina 95, gasolina 98, gasóleo A y gasóleo premium en las gasolineras de Tenerife."
+		/>
+		<title>Precios de carburantes en Tenerife</title>
+	</head>
+	<body>
+		<main class="wrap">
+			<h1>Precios de carburantes en Tenerife</h1>
+			<p class="lede">
+				Gasolina 95, gasolina 98, gasóleo A y gasóleo premium, del más barato al más caro. Los datos son los últimos
+				que cada estación ha comunicado al ministerio.
+			</p>
+
+			<section class="banner" aria-live="polite">
+				<p class="banner-kicker" id="banner-kicker">{banner.kicker}</p>
+				<p class="banner-price" id="banner-price">{banner.price}</p>
+				<p class="banner-where" id="banner-where">{banner.where}</p>
+			</section>
+
+			<div class="toolbar">
+				<div class="zones" role="group" aria-label="Zona">
+					<button class="zone is-active" type="button" data-zone="all" aria-pressed="true">Toda la isla</button>
+					{
+						ZONES.map((zone) => (
+							<button class="zone" type="button" data-zone={zone.id} aria-pressed="false">
+								{zone.label}
+							</button>
+						))
+					}
+				</div>
+				<button class="action" type="button" id="refresh">Actualizar</button>
+			</div>
+			<details class="municipalities">
+				<summary id="municipality-summary">Municipios · toda la isla</summary>
+				<div class="municipality-grid" id="municipality-grid">
+					{
+						municipios.map((municipality) => (
+							<label>
+								<input type="checkbox" name="municipio" value={municipality.id} checked />
+								{municipality.label}
+							</label>
+						))
+					}
+				</div>
+			</details>
+
+			<p class="summary" id="summary">{summary}</p>
+			<p class="alert" id="alert" role="alert" hidden={!snapshot.error}>{snapshot.error}</p>
+
+			<div class="table-scroll">
+				<table>
+					<caption>Gasolineras de Tenerife ordenadas por precio</caption>
+					<thead>
+						<tr>
+							<th scope="col">Gasolinera</th>
+							<th scope="col">Dirección</th>
+							<th scope="col">Municipio</th>
+							<th scope="col">Horario</th>
+							{
+								FUELS.map((item) => (
+									<th class="num" scope="col" data-fuel={item.id} aria-sort={item.id === fuel ? 'ascending' : 'none'}>
+										<button
+											class:list={['sort', { 'is-active': item.id === fuel }]}
+											type="button"
+											data-fuel={item.id}
+											aria-pressed={item.id === fuel ? 'true' : 'false'}
+										>
+											{item.label}
+										</button>
+									</th>
+								))
+							}
+							<th scope="col">Mapa</th>
+						</tr>
+					</thead>
+					<tbody id="rows">
+						{
+							stations.length === 0 ? (
+								<tr>
+									<td colspan="9">{emptyMessage('all', Boolean(snapshot.error))}</td>
+								</tr>
+							) : (
+								stations.map((station) => {
+									const href = mapLink(station);
+									return (
+										<tr class:list={{ 'is-cheapest': station.id === bestId }}>
+											<td class="name">{station.name}</td>
+											<td class="address">{station.address}</td>
+											<td>{municipalityLabel(station.municipality)}</td>
+											<td class="hours">{formatSchedule(station.schedule)}</td>
+											{FUELS.map((item) => (
+												<td class="num">{formatPrice(station.prices[item.id])}</td>
+											))}
+											<td>
+												{href ? (
+													<a href={href} target="_blank" rel="noopener noreferrer">
+														Mapa
+													</a>
+												) : (
+													'—'
+												)}
+											</td>
+										</tr>
+									);
+								})
+							)
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<p class="source">
+				Fuente:
+				<a href="https://geoportalgasolineras.es/" target="_blank" rel="noopener noreferrer">
+					Geoportal de gasolineras
+				</a>
+				del Ministerio para la Transición Ecológica y el Reto Demográfico.
+			</p>
+		</main>
+		<script id="snapshot" type="application/json" is:inline set:html={payload}></script>
+		<script>
+			import { startTable } from '../scripts/tabla';
+			startTable();
+		</script>
+	</body>
+</html>
