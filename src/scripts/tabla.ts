@@ -76,28 +76,29 @@ export function startTable(): void {
 		alert.textContent = snapshot.error ?? '';
 
 		for (const item of FUELS) {
-			const header = document.querySelector(`th[data-fuel="${item.id}"]`);
-			const button = header?.querySelector('button');
 			const active = item.id === fuel;
-			header?.setAttribute('aria-sort', active ? 'ascending' : 'none');
-			button?.classList.toggle('is-active', active);
-			button?.setAttribute('aria-pressed', active ? 'true' : 'false');
+			document.querySelector(`th[data-fuel="${item.id}"]`)?.setAttribute('aria-sort', active ? 'ascending' : 'none');
+			document.querySelectorAll<HTMLButtonElement>(`button[data-fuel="${item.id}"]`).forEach((button) => {
+				button.classList.toggle('is-active', active);
+				button.setAttribute('aria-pressed', active ? 'true' : 'false');
+			});
 		}
 
 		rows.replaceChildren();
 		if (stations.length === 0) {
 			const row = document.createElement('tr');
-			const cell = document.createElement('td');
-			cell.colSpan = 9;
+			row.className = 'is-empty';
+			const empty = document.createElement('td');
+			empty.colSpan = 9;
 			const kind = ids.size === 0 ? 'none' : zoneId === 'all' ? 'all' : 'some';
-			cell.textContent = emptyMessage(kind, Boolean(snapshot.error));
-			row.append(cell);
+			empty.textContent = emptyMessage(kind, Boolean(snapshot.error));
+			row.append(empty);
 			rows.append(row);
 			return;
 		}
 
 		for (const station of stations) {
-			rows.append(renderRow(station, best?.id ?? null));
+			rows.append(renderRow(station, best?.id ?? null, fuel));
 		}
 	};
 
@@ -157,22 +158,25 @@ function municipalitySummaryText(ids: Set<string>, zoneId: ReturnType<typeof mat
 	return `Municipios · ${ids.size} ${noun}`;
 }
 
-function renderRow(station: Station, bestId: string | null): HTMLTableRowElement {
+function renderRow(station: Station, bestId: string | null, sortedFuel: FuelId): HTMLTableRowElement {
 	const row = document.createElement('tr');
 	if (station.id === bestId) row.className = 'is-cheapest';
 
-	row.append(
-		cell(station.name, 'name'),
-		cell(station.address, 'address'),
-		cell(municipalityLabel(station.municipality)),
-		cell(formatSchedule(station.schedule), 'hours'),
-	);
+	const place = cell(municipalityLabel(station.municipality), 'muni');
+	place.dataset.label = 'Municipio';
+	const hours = cell(formatSchedule(station.schedule), 'hours');
+	hours.dataset.label = 'Horario';
+	row.append(cell(station.name, 'name'), cell(station.address, 'address'), place, hours);
 
-	for (const fuel of FUELS) {
-		row.append(cell(formatPrice(station.prices[fuel.id]), 'num'));
+	for (const item of FUELS) {
+		const price = cell(formatPrice(station.prices[item.id]), item.id === sortedFuel ? 'num is-sorted' : 'num');
+		price.dataset.label = item.label;
+		price.dataset.fuel = item.id;
+		row.append(price);
 	}
 
 	const mapCell = document.createElement('td');
+	mapCell.className = 'map';
 	const href = mapLink(station);
 	if (href) {
 		const link = document.createElement('a');

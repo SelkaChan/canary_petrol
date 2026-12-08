@@ -319,3 +319,148 @@ tbody tr.is-cheapest td {
 	margin-top: 1rem;
 	font-size: 0.92rem;
 }
+
+.sortbar {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.wrap {
+		width: min(1120px, calc(100% - 1.25rem));
+	}
+
+	.sortbar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0 0 0.75rem;
+	}
+
+	.sortbar .sort {
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: var(--card);
+		padding: 0.4rem 0.75rem;
+		text-align: center;
+		text-decoration: none;
+	}
+
+	.sortbar .sort.is-active {
+		background: var(--accent);
+		color: var(--accent-ink);
+		border-color: var(--accent);
+		text-decoration: none;
+	}
+
+	.table-scroll {
+		max-height: none;
+		overflow: visible;
+		background: transparent;
+		border: 0;
+	}
+
+	table,
+	tbody {
+		display: block;
+	}
+
+	thead {
+		display: none;
+	}
+
+	tbody tr {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.35rem 0.75rem;
+		margin: 0 0 0.75rem;
+		padding: 0.85rem 0.9rem 0.75rem;
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-radius: 12px;
+	}
+
+	tbody tr.is-cheapest {
+		background: var(--accent-soft);
+		border-color: var(--accent);
+	}
+
+	tbody tr.is-empty {
+		display: block;
+	}
+
+	td,
+	td.name,
+	td.address,
+	td.hours,
+	td:first-child,
+	td.num {
+		position: static;
+		display: block;
+		min-width: 0;
+		max-width: none;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		text-align: left;
+		white-space: normal;
+		font-weight: 500;
+	}
+
+	tbody tr:hover td,
+	tbody tr.is-cheapest td {
+		background: transparent;
+	}
+
+	td.name {
+		grid-column: 1 / -1;
+		font-size: 1.05rem;
+		font-weight: 700;
+	}
+
+	td.address {
+		grid-column: 1 / -1;
+		color: var(--muted);
+	}
+
+	td.muni,
+	td.hours {
+		color: var(--muted);
+		font-size: 0.88rem;
+	}
+
+	td.muni::before,
+	td.hours::before,
+	td.num::before {
+		content: attr(data-label);
+		display: block;
+		margin-bottom: 0.1rem;
+		color: var(--muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.01em;
+	}
+
+	td.num,
+	tbody tr:hover td.num,
+	tbody tr.is-cheapest td.num {
+		padding: 0.4rem 0.5rem;
+		background: #fff;
+		border-radius: 8px;
+		font-weight: 700;
+		font-size: 1rem;
+	}
+
+	td.num.is-sorted {
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
+	}
+
+	td.map {
+		grid-column: 1 / -1;
+		padding-top: 0.15rem;
+	}
+
+	td.map a {
+		font-weight: 700;
+	}
+}

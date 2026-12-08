@@ -34,7 +34,13 @@ const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
 		<link rel="icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
+		<link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}apple-touch-icon.png`} />
+		<link rel="manifest" href={`${import.meta.env.BASE_URL}manifest.webmanifest`} />
 		<meta name="viewport" content="width=device-width" />
+		<meta name="theme-color" content="#0d6b52" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="Carburantes" />
 		<meta name="generator" content={Astro.generator} />
 		<meta
 			name="description"
@@ -86,6 +92,21 @@ const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 			<p class="summary" id="summary">{summary}</p>
 			<p class="alert" id="alert" role="alert" hidden={!snapshot.error}>{snapshot.error}</p>
 
+			<div class="sortbar" role="group" aria-label="Ordenar por">
+				{
+					FUELS.map((item) => (
+						<button
+							class:list={['sort', { 'is-active': item.id === fuel }]}
+							type="button"
+							data-fuel={item.id}
+							aria-pressed={item.id === fuel ? 'true' : 'false'}
+						>
+							{item.label}
+						</button>
+					))
+				}
+			</div>
+
 			<div class="table-scroll">
 				<table>
 					<caption>Gasolineras de Tenerife ordenadas por precio</caption>
@@ -115,7 +136,7 @@ const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 					<tbody id="rows">
 						{
 							stations.length === 0 ? (
-								<tr>
+								<tr class="is-empty">
 									<td colspan="9">{emptyMessage('all', Boolean(snapshot.error))}</td>
 								</tr>
 							) : (
@@ -125,12 +146,18 @@ const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 										<tr class:list={{ 'is-cheapest': station.id === bestId }}>
 											<td class="name">{station.name}</td>
 											<td class="address">{station.address}</td>
-											<td>{municipalityLabel(station.municipality)}</td>
-											<td class="hours">{formatSchedule(station.schedule)}</td>
+											<td class="muni" data-label="Municipio">{municipalityLabel(station.municipality)}</td>
+											<td class="hours" data-label="Horario">{formatSchedule(station.schedule)}</td>
 											{FUELS.map((item) => (
-												<td class="num">{formatPrice(station.prices[item.id])}</td>
+												<td
+													class:list={['num', { 'is-sorted': item.id === fuel }]}
+													data-label={item.label}
+													data-fuel={item.id}
+												>
+													{formatPrice(station.prices[item.id])}
+												</td>
 											))}
-											<td>
+											<td class="map">
 												{href ? (
 													<a href={href} target="_blank" rel="noopener noreferrer">
 														Mapa
