@@ -1,3 +1,4 @@
+import { fetchMinistryPrices } from '../lib/carburantes';
 import { ZONES, matchingZone, municipalityLabel, selectionPlace, zoneById } from '../lib/tenerife';
 import {
 	FUELS,
@@ -124,22 +125,42 @@ export function startTable(): void {
 		});
 	});
 
+	const applySnapshot = (next: PriceSnapshot) => {
+		snapshot = { ...next, clientFetch: false };
+		dataElement.textContent = JSON.stringify(snapshot);
+		render();
+	};
+
+	const loadPrices = async () => {
+		try {
+			applySnapshot(await fetchMinistryPrices());
+			return;
+		} catch {
+			// The browser could not reach the ministry. Try the app's own endpoint.
+		}
+		try {
+			const response = await fetch(`${import.meta.env.BASE_URL}api/precios?fresh=1`);
+			const payload: unknown = await response.json();
+			if (!isSnapshot(payload) || payload.stations.length === 0) {
+				throw new Error('Respuesta sin precios');
+			}
+			applySnapshot(payload);
+		} catch {
+			snapshot = {
+				...snapshot,
+				clientFetch: false,
+				error: 'No se ha podido consultar el ministerio. Inténtalo de nuevo en unos minutos.',
+			};
+			render();
+		}
+	};
+
 	refresh.addEventListener('click', async () => {
 		refresh.disabled = true;
 		refresh.textContent = 'Actualizando…';
 		refresh.setAttribute('aria-busy', 'true');
 		try {
-			const response = await fetch(`${import.meta.env.BASE_URL}api/precios?fresh=1`);
-			const payload: unknown = await response.json();
-			if (!isSnapshot(payload)) {
-				throw new Error('Respuesta no válida');
-			}
-			snapshot = payload;
-			dataElement.textContent = JSON.stringify(payload);
-			render();
-		} catch {
-			alert.hidden = false;
-			alert.textContent = 'No se ha podido consultar el ministerio. Inténtalo de nuevo en unos minutos.';
+			await loadPrices();
 		} finally {
 			refresh.disabled = false;
 			refresh.textContent = refreshLabel;
@@ -147,7 +168,13 @@ export function startTable(): void {
 		}
 	});
 
-	render();
+	if (snapshot.stations.length > 0) {
+		render();
+	} else {
+		summary.textContent = 'Cargando precios…';
+		alert.hidden = true;
+		void loadPrices();
+	}
 }
 
 function municipalitySummaryText(ids: Set<string>, zoneId: ReturnType<typeof matchingZone>): string {

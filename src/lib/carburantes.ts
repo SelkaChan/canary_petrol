@@ -20,6 +20,25 @@ type CacheEntry = {
 
 let cache: CacheEntry | null = null;
 
+const MINISTRY_ERROR = 'No se ha podido consultar el ministerio. Inténtalo de nuevo en unos minutos.';
+
+/** Prices loaded in the visitor's browser. The ministry does not answer requests from Vercel. */
+export function clientSnapshot(): PriceSnapshot {
+	return {
+		updatedAt: '',
+		fetchedAt: new Date().toISOString(),
+		fromCache: false,
+		stale: false,
+		error: null,
+		stations: [],
+		clientFetch: true,
+	};
+}
+
+export function fetchMinistryPrices(): Promise<PriceSnapshot> {
+	return loadFromMinistry();
+}
+
 export async function getPrices(fresh = false): Promise<PriceSnapshot> {
 	if (!fresh && cache && Date.now() - cache.storedAt < CACHE_MS) {
 		return { ...cache.snapshot, fromCache: true, stale: false, error: null };
@@ -44,7 +63,7 @@ export async function getPrices(fresh = false): Promise<PriceSnapshot> {
 			fetchedAt: new Date().toISOString(),
 			fromCache: false,
 			stale: false,
-			error: 'No se ha podido consultar el ministerio. Inténtalo de nuevo en unos minutos.',
+			error: MINISTRY_ERROR,
 			stations: [],
 		};
 	}
@@ -54,7 +73,7 @@ async function loadFromMinistry(): Promise<PriceSnapshot> {
 	const response = await fetch(PROVINCE_URL, {
 		headers: {
 			Accept: 'application/json',
-			'User-Agent': 'precios-tenerife/1.0',
+			...(typeof window === 'undefined' ? { 'User-Agent': 'precios-tenerife/1.0' } : {}),
 		},
 		signal: AbortSignal.timeout(20_000),
 	});

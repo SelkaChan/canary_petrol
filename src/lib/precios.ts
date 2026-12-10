@@ -33,6 +33,8 @@ export type PriceSnapshot = {
 	stale: boolean;
 	error: string | null;
 	stations: Station[];
+	/** The page should ask the ministry from the browser. Vercel cannot reach that server. */
+	clientFetch?: boolean;
 };
 
 const priceFormat = new Intl.NumberFormat('es-ES', {

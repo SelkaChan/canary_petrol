@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { getPrices } from '../lib/carburantes';
+import { clientSnapshot, getPrices } from '../lib/carburantes';
 import {
 	FUELS,
 	bannerCopy,
@@ -20,11 +20,16 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
 const fuel = 'g98';
 const place = 'Tenerife';
-const snapshot = await getPrices();
+// Vercel cannot open a connection to the ministry. The browser, on the visitor's
+// own network, can. Skip the server request there so the page is not held for the timeout.
+const snapshot = process.env.VERCEL === '1' ? clientSnapshot() : await getPrices();
 const stations = sortStations(snapshot.stations, fuel);
 const bestId = topPriced(stations, fuel)?.id ?? null;
-const banner = bannerCopy(stations, fuel, place);
-const summary = summaryText(stations.length, snapshot.updatedAt);
+const loaded = bannerCopy(stations, fuel, place);
+const banner = snapshot.clientFetch
+	? { kicker: loaded.kicker, price: '…', where: 'Consultando los precios del ministerio.' }
+	: loaded;
+const summary = snapshot.clientFetch ? 'Cargando precios…' : summaryText(stations.length, snapshot.updatedAt);
 const municipios = municipalitiesByLabel();
 const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 ---
@@ -137,7 +142,9 @@ const payload = JSON.stringify(snapshot).replace(/</g, '\\u003c');
 						{
 							stations.length === 0 ? (
 								<tr class="is-empty">
-									<td colspan="9">{emptyMessage('all', Boolean(snapshot.error))}</td>
+									<td colspan="9">
+										{snapshot.clientFetch ? 'Cargando precios…' : emptyMessage('all', Boolean(snapshot.error))}
+									</td>
 								</tr>
 							) : (
 								stations.map((station) => {
