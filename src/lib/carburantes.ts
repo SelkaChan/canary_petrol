@@ -29,7 +29,8 @@ export async function getPrices(fresh = false): Promise<PriceSnapshot> {
 		const snapshot = await loadFromMinistry();
 		cache = { storedAt: Date.now(), snapshot };
 		return snapshot;
-	} catch {
+	} catch (error) {
+		console.error('Consulta al ministerio fallida:', error);
 		if (cache) {
 			return {
 				...cache.snapshot,
